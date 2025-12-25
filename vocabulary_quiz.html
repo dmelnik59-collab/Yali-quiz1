@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>משחק אוצר מילים 🎯</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            direction: rtl;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .stat {
+            background: rgba(255,255,255,0.2);
+            padding: 10px 25px;
+            border-radius: 25px;
+            color: white;
+            font-size: 1.1em;
+        }
+
+        .stat span {
+            font-weight: bold;
+            font-size: 1.3em;
+        }
+
+        .progress-container {
+            background: rgba(255,255,255,0.3);
+            border-radius: 15px;
+            height: 20px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #00c853, #69f0ae);
+            border-radius: 15px;
+            transition: width 0.5s ease;
+        }
+
+        .game-card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+
+        .mode-selection {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .mode-btn {
+            width: 100%;
+            max-width: 400px;
+            padding: 20px 30px;
+            font-size: 1.3em;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .mode-btn.hebrew-to-english {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .mode-btn.english-to-hebrew {
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+            color: white;
+        }
+
+        .mode-btn.mixed {
+            background: linear-gradient(135deg, #4facfe, #00f2fe);
+            color: white;
+        }
+
+        .mode-btn.flashcards {
+            background: linear-gradient(135deg, #43e97b, #38f9d7);
+            color: white;
+        }
+
+        .mode-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .question-number {
+            color: #888;
+            font-size: 1em;
+            margin-bottom: 10px;
+        }
+
+        .word-display {
+            font-size: 3em;
+            color: #333;
+            margin: 30px 0;
+            font-weight: bold;
+        }
+
+        .word-display.english {
+            direction: ltr;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .option-btn {
+            padding: 20px;
+            font-size: 1.2em;
+            border: 3px solid #e0e0e0;
+            border-radius: 15px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .option-btn:hover:not(.disabled) {
+            border-color: #667eea;
+            background: #f0f0ff;
+            transform: scale(1.02);
+        }
+
+        .option-btn.correct {
+            background: #c8e6c9;
+            border-color: #4caf50;
+            animation: pulse 0.5s;
+        }
+
+        .option-btn.wrong {
+            background: #ffcdd2;
+            border-color: #f44336;
+            animation: shake 0.5s;
+        }
+
+        .option-btn.disabled {
+            cursor: default;
+            opacity: 0.7;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .feedback {
+            margin-top: 20px;
+            font-size: 1.5em;
+            font-weight: bold;
+            height: 40px;
+        }
+
+        .feedback.correct {
+            color: #4caf50;
+        }
+
+        .feedback.wrong {
+            color: #f44336;
+        }
+
+        .next-btn {
+            margin-top: 20px;
+            padding: 15px 50px;
+            font-size: 1.2em;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: none;
+        }
+
+        .next-btn.visible {
+            display: inline-block;
+        }
+
+        .next-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .results {
+            text-align: center;
+        }
+
+        .results h2 {
+            font-size: 2em;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .score-circle {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            margin: 30px auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .score-circle .percentage {
+            font-size: 3em;
+            font-weight: bold;
+        }
+
+        .score-circle .label {
+            font-size: 1.2em;
+        }
+
+        .results-details {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin: 30px 0;
+        }
+
+        .result-item {
+            text-align: center;
+        }
+
+        .result-item .number {
+            font-size: 2.5em;
+            font-weight: bold;
+        }
+
+        .result-item.correct .number {
+            color: #4caf50;
+        }
+
+        .result-item.wrong .number {
+            color: #f44336;
+        }
+
+        .mistakes-review {
+            margin-top: 30px;
+            text-align: right;
+        }
+
+        .mistakes-review h3 {
+            color: #f44336;
+            margin-bottom: 15px;
+        }
+
+        .mistake-item {
+            background: #fff3f3;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border-right: 4px solid #f44336;
+        }
+
+        .play-again-btn {
+            padding: 15px 40px;
+            font-size: 1.2em;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .play-again-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        /* Flashcard styles */
+        .flashcard-container {
+            perspective: 1000px;
+            margin: 30px auto;
+        }
+
+        .flashcard {
+            width: 100%;
+            max-width: 400px;
+            height: 250px;
+            margin: 0 auto;
+            cursor: pointer;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+        }
+
+        .flashcard.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .flashcard-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .flashcard-front {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .flashcard-back {
+            background: linear-gradient(135deg, #43e97b, #38f9d7);
+            color: white;
+            transform: rotateY(180deg);
+        }
+
+        .flashcard-word {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .flashcard-hint {
+            font-size: 1em;
+            opacity: 0.8;
+        }
+
+        .flashcard-controls {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            justify-content: center;
+        }
+
+        .flashcard-btn {
+            padding: 12px 30px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .flashcard-btn.know {
+            background: #4caf50;
+            color: white;
+        }
+
+        .flashcard-btn.dont-know {
+            background: #f44336;
+            color: white;
+        }
+
+        .flashcard-btn.flip {
+            background: #2196f3;
+            color: white;
+        }
+
+        .flashcard-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .instruction {
+            color: #888;
+            margin-top: 15px;
+            font-size: 0.9em;
+        }
+
+        @media (max-width: 600px) {
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .word-display {
+                font-size: 2em;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .stats-bar {
+                gap: 15px;
+            }
+
+            .stat {
+                padding: 8px 15px;
+                font-size: 0.9em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 משחק אוצר מילים</h1>
+            <p>50 מילים ללימוד</p>
+        </div>
+
+        <div class="stats-bar" id="statsBar" style="display: none;">
+            <div class="stat">✅ נכון: <span id="correctCount">0</span></div>
+            <div class="stat">❌ טעויות: <span id="wrongCount">0</span></div>
+            <div class="stat">📊 ניקוד: <span id="scoreDisplay">0</span></div>
+        </div>
+
+        <div class="progress-container" id="progressContainer" style="display: none;">
+            <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+        </div>
+
+        <div class="game-card">
+            <div id="gameContent">
+                <!-- Content will be dynamically inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const vocabulary = [
+            { english: "behavior", hebrew: "התנהגות" },
+            { english: "combination", hebrew: "שילוב, הרכב" },
+            { english: "competitor", hebrew: "תחרותי" },
+            { english: "confident", hebrew: "בטוח בעצמו" },
+            { english: "critic", hebrew: "מבקר" },
+            { english: "criticize", hebrew: "לבקר, ביקורת" },
+            { english: "disappointment", hebrew: "אכזבה" },
+            { english: "culture", hebrew: "תרבות" },
+            { english: "cultural", hebrew: "תרבותי" },
+            { english: "encourage", hebrew: "לעודד" },
+            { english: "gossip", hebrew: "רכילות" },
+            { english: "however", hebrew: "עם זאת" },
+            { english: "recognize", hebrew: "לזהות, להכיר" },
+            { english: "reputation", hebrew: "מוניטין, שם" },
+            { english: "self-centered", hebrew: "מרוכז בעצמו" },
+            { english: "sensitive", hebrew: "רגיש" },
+            { english: "support", hebrew: "לתמוך" },
+            { english: "communicate", hebrew: "להתקשר" },
+            { english: "communication", hebrew: "תקשורת" },
+            { english: "dependence", hebrew: "תלות" },
+            { english: "develop", hebrew: "להתפתח, לפתח" },
+            { english: "effect", hebrew: "השפעה" },
+            { english: "emotion", hebrew: "רגש" },
+            { english: "emotional", hebrew: "רגשי" },
+            { english: "generation", hebrew: "דור" },
+            { english: "investigate", hebrew: "לחקור" },
+            { english: "prefer", hebrew: "להעדיף" },
+            { english: "quality", hebrew: "איכות" },
+            { english: "recent", hebrew: "שהתרחש לאחרונה" },
+            { english: "recently", hebrew: "לאחרונה" },
+            { english: "replace", hebrew: "להחליף" },
+            { english: "research", hebrew: "מחקר" },
+            { english: "researcher", hebrew: "חוקר" },
+            { english: "religion", hebrew: "דת" },
+            { english: "religious", hebrew: "דתי" },
+            { english: "social", hebrew: "חברתי, סוציאלי" },
+            { english: "study (n)", hebrew: "מחקר" },
+            { english: "survey", hebrew: "סקר" },
+            { english: "symbol", hebrew: "סמל" },
+            { english: "watch out", hebrew: "להיזהר" },
+            { english: "take advantage of", hebrew: "לנצל, לעשות" },
+            { english: "take into account", hebrew: "לקחת בחשבון" },
+            { english: "point of view", hebrew: "נקודת מבט" },
+            { english: "instead of", hebrew: "במקום" },
+            { english: "once in a while", hebrew: "פעם ב..." },
+            { english: "personality", hebrew: "אישיות" },
+            { english: "identify", hebrew: "לזהות" },
+            { english: "permission", hebrew: "אישור" },
+            { english: "owe", hebrew: "חייב" }
+        ];
+
+        let currentMode = null;
+        let currentQuestionIndex = 0;
+        let correctAnswers = 0;
+        let wrongAnswers = 0;
+        let questions = [];
+        let mistakes = [];
+        let flashcardIndex = 0;
+        let knownCards = 0;
+
+        function shuffleArray(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        function showModeSelection() {
+            document.getElementById('statsBar').style.display = 'none';
+            document.getElementById('progressContainer').style.display = 'none';
+            
+            document.getElementById('gameContent').innerHTML = `
+                <h2 style="margin-bottom: 30px; color: #333;">בחרי מצב משחק 🎮</h2>
+                <div class="mode-selection">
+                    <button class="mode-btn hebrew-to-english" onclick="startGame('hebrewToEnglish')">
+                        🇮🇱 עברית ➜ אנגלית 🇬🇧
+                    </button>
+                    <button class="mode-btn english-to-hebrew" onclick="startGame('englishToHebrew')">
+                        🇬🇧 אנגלית ➜ עברית 🇮🇱
+                    </button>
+                    <button class="mode-btn mixed" onclick="startGame('mixed')">
+                        🔀 מעורבב
+                    </button>
+                    <button class="mode-btn flashcards" onclick="startFlashcards()">
+                        📚 כרטיסיות לימוד
+                    </button>
+                </div>
+            `;
+        }
+
+        function startGame(mode) {
+            currentMode = mode;
+            currentQuestionIndex = 0;
+            correctAnswers = 0;
+            wrongAnswers = 0;
+            mistakes = [];
+            
+            questions = shuffleArray(vocabulary).map(word => {
+                let questionType;
+                if (mode === 'hebrewToEnglish') {
+                    questionType = 'hebrewToEnglish';
+                } else if (mode === 'englishToHebrew') {
+                    questionType = 'englishToHebrew';
+                } else {
+                    questionType = Math.random() > 0.5 ? 'hebrewToEnglish' : 'englishToHebrew';
+                }
+                return { ...word, questionType };
+            });
+
+            document.getElementById('statsBar').style.display = 'flex';
+            document.getElementById('progressContainer').style.display = 'block';
+            
+            showQuestion();
+        }
+
+        function showQuestion() {
+            if (currentQuestionIndex >= questions.length) {
+                showResults();
+                return;
+            }
+
+            const question = questions[currentQuestionIndex];
+            const isHebrewToEnglish = question.questionType === 'hebrewToEnglish';
+            
+            const questionWord = isHebrewToEnglish ? question.hebrew : question.english;
+            const correctAnswer = isHebrewToEnglish ? question.english : question.hebrew;
+            
+            // Get wrong options
+            let wrongOptions = vocabulary
+                .filter(w => w !== vocabulary.find(v => v.english === question.english))
+                .map(w => isHebrewToEnglish ? w.english : w.hebrew);
+            wrongOptions = shuffleArray(wrongOptions).slice(0, 3);
+            
+            // Create all options and shuffle
+            const allOptions = shuffleArray([correctAnswer, ...wrongOptions]);
+
+            const progress = ((currentQuestionIndex) / questions.length) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+
+            document.getElementById('gameContent').innerHTML = `
+                <div class="question-number">שאלה ${currentQuestionIndex + 1} מתוך ${questions.length}</div>
+                <div class="word-display ${isHebrewToEnglish ? '' : 'english'}">${questionWord}</div>
+                <p style="color: #888;">${isHebrewToEnglish ? 'מה התרגום לאנגלית?' : 'מה התרגום לעברית?'}</p>
+                <div class="options-grid">
+                    ${allOptions.map((option, index) => `
+                        <button class="option-btn" onclick="checkAnswer(this, '${option.replace(/'/g, "\\'")}', '${correctAnswer.replace(/'/g, "\\'")}')" data-option="${option}">
+                            ${option}
+                        </button>
+                    `).join('')}
+                </div>
+                <div class="feedback" id="feedback"></div>
+                <button class="next-btn" id="nextBtn" onclick="nextQuestion()">הבא ➜</button>
+            `;
+
+            updateStats();
+        }
+
+        function checkAnswer(button, selected, correct) {
+            const buttons = document.querySelectorAll('.option-btn');
+            buttons.forEach(btn => btn.classList.add('disabled'));
+
+            const feedback = document.getElementById('feedback');
+            
+            if (selected === correct) {
+                button.classList.add('correct');
+                feedback.textContent = '🎉 נכון מאוד!';
+                feedback.className = 'feedback correct';
+                correctAnswers++;
+            } else {
+                button.classList.add('wrong');
+                buttons.forEach(btn => {
+                    if (btn.dataset.option === correct) {
+                        btn.classList.add('correct');
+                    }
+                });
+                feedback.textContent = `❌ התשובה הנכונה: ${correct}`;
+                feedback.className = 'feedback wrong';
+                wrongAnswers++;
+                
+                const question = questions[currentQuestionIndex];
+                mistakes.push({
+                    question: question.questionType === 'hebrewToEnglish' ? question.hebrew : question.english,
+                    yourAnswer: selected,
+                    correctAnswer: correct,
+                    word: question
+                });
+            }
+
+            document.getElementById('nextBtn').classList.add('visible');
+            updateStats();
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            showQuestion();
+        }
+
+        function updateStats() {
+            document.getElementById('correctCount').textContent = correctAnswers;
+            document.getElementById('wrongCount').textContent = wrongAnswers;
+            const score = correctAnswers * 10;
+            document.getElementById('scoreDisplay').textContent = score;
+        }
+
+        function showResults() {
+            const percentage = Math.round((correctAnswers / questions.length) * 100);
+            const progress = 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+
+            let emoji, message;
+            if (percentage >= 90) {
+                emoji = '🏆';
+                message = 'מצוין! את מלכת אוצר המילים!';
+            } else if (percentage >= 70) {
+                emoji = '🌟';
+                message = 'כל הכבוד! עבודה טובה מאוד!';
+            } else if (percentage >= 50) {
+                emoji = '💪';
+                message = 'לא רע! תמשיכי להתאמן!';
+            } else {
+                emoji = '📚';
+                message = 'כדאי לחזור על החומר ולנסות שוב!';
+            }
+
+            let mistakesHtml = '';
+            if (mistakes.length > 0) {
+                mistakesHtml = `
+                    <div class="mistakes-review">
+                        <h3>📝 טעויות לחזרה:</h3>
+                        ${mistakes.map(m => `
+                            <div class="mistake-item">
+                                <strong>${m.word.hebrew}</strong> = <strong>${m.word.english}</strong>
+                                <br>
+                                <small>ענית: ${m.yourAnswer}</small>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            document.getElementById('gameContent').innerHTML = `
+                <div class="results">
+                    <h2>${emoji} ${message}</h2>
+                    <div class="score-circle">
+                        <div class="percentage">${percentage}%</div>
+                        <div class="label">הצלחה</div>
+                    </div>
+                    <div class="results-details">
+                        <div class="result-item correct">
+                            <div class="number">${correctAnswers}</div>
+                            <div>תשובות נכונות</div>
+                        </div>
+                        <div class="result-item wrong">
+                            <div class="number">${wrongAnswers}</div>
+                            <div>טעויות</div>
+                        </div>
+                    </div>
+                    ${mistakesHtml}
+                    <button class="play-again-btn" onclick="showModeSelection()">🔄 שחקי שוב</button>
+                </div>
+            `;
+        }
+
+        // Flashcards mode
+        function startFlashcards() {
+            currentMode = 'flashcards';
+            flashcardIndex = 0;
+            knownCards = 0;
+            questions = shuffleArray([...vocabulary]);
+            
+            document.getElementById('statsBar').style.display = 'flex';
+            document.getElementById('progressContainer').style.display = 'block';
+            document.getElementById('correctCount').textContent = '0';
+            document.getElementById('wrongCount').textContent = '0';
+            document.getElementById('scoreDisplay').textContent = '0';
+            
+            showFlashcard();
+        }
+
+        function showFlashcard() {
+            if (flashcardIndex >= questions.length) {
+                showFlashcardResults();
+                return;
+            }
+
+            const word = questions[flashcardIndex];
+            const progress = (flashcardIndex / questions.length) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+
+            document.getElementById('gameContent').innerHTML = `
+                <div class="question-number">כרטיסייה ${flashcardIndex + 1} מתוך ${questions.length}</div>
+                <div class="flashcard-container">
+                    <div class="flashcard" id="flashcard" onclick="flipCard()">
+                        <div class="flashcard-face flashcard-front">
+                            <div class="flashcard-word">${word.english}</div>
+                            <div class="flashcard-hint">לחצי להפוך</div>
+                        </div>
+                        <div class="flashcard-face flashcard-back">
+                            <div class="flashcard-word">${word.hebrew}</div>
+                        </div>
+                    </div>
+                </div>
+                <p class="instruction">הפכי את הכרטיסייה וסמני אם ידעת את התשובה</p>
+                <div class="flashcard-controls">
+                    <button class="flashcard-btn flip" onclick="flipCard()">🔄 הפוך</button>
+                    <button class="flashcard-btn dont-know" onclick="markCard(false)">❌ לא ידעתי</button>
+                    <button class="flashcard-btn know" onclick="markCard(true)">✅ ידעתי</button>
+                </div>
+            `;
+        }
+
+        function flipCard() {
+            document.getElementById('flashcard').classList.toggle('flipped');
+        }
+
+        function markCard(knew) {
+            if (knew) {
+                knownCards++;
+                document.getElementById('correctCount').textContent = knownCards;
+            } else {
+                document.getElementById('wrongCount').textContent = flashcardIndex + 1 - knownCards;
+            }
+            document.getElementById('scoreDisplay').textContent = knownCards * 10;
+            
+            flashcardIndex++;
+            showFlashcard();
+        }
+
+        function showFlashcardResults() {
+            const percentage = Math.round((knownCards / questions.length) * 100);
+            document.getElementById('progressBar').style.width = '100%';
+
+            let emoji, message;
+            if (percentage >= 90) {
+                emoji = '🏆';
+                message = 'מדהים! את שולטת בחומר!';
+            } else if (percentage >= 70) {
+                emoji = '🌟';
+                message = 'יופי! רוב המילים ברורות!';
+            } else if (percentage >= 50) {
+                emoji = '💪';
+                message = 'התקדמות טובה!';
+            } else {
+                emoji = '📚';
+                message = 'כדאי לחזור שוב על הכרטיסיות!';
+            }
+
+            document.getElementById('gameContent').innerHTML = `
+                <div class="results">
+                    <h2>${emoji} ${message}</h2>
+                    <div class="score-circle">
+                        <div class="percentage">${percentage}%</div>
+                        <div class="label">ידעת</div>
+                    </div>
+                    <div class="results-details">
+                        <div class="result-item correct">
+                            <div class="number">${knownCards}</div>
+                            <div>ידעת</div>
+                        </div>
+                        <div class="result-item wrong">
+                            <div class="number">${questions.length - knownCards}</div>
+                            <div>לחזרה</div>
+                        </div>
+                    </div>
+                    <button class="play-again-btn" onclick="showModeSelection()">🔄 שחקי שוב</button>
+                </div>
+            `;
+        }
+
+        // Initialize
+        showModeSelection();
+    </script>
+</body>
+</html>
